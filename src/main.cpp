@@ -16,6 +16,14 @@ const char* password = "Rosalina10**";
 // CONFIGURAÇÃO DO PZEM
 // ==================================================
 
+// Pino responsável pelo acionamento do relé.
+const int PINO_RELE = 5;
+
+// Habilitar exclusivamente para testes com carga de baixa tensão.
+// O broker público não autentica a origem dos comandos.
+const bool MODO_TESTE_RELE = true;
+String topicoComandos;
+String topicoConfirmacoes;
 #define PZEM_RX 16
 #define PZEM_TX 17
 
@@ -652,6 +660,51 @@ void conectarWiFi()
 // WATT VISION - CONEXÃO MQTT
 // ==========================================
 
+// Recebe somente desligamento remoto. Formato: DESLIGAR:<id numerico>.
+void receberComandoMQTT(char* topico, byte* payload, unsigned int tamanho)
+{
+    if (!MODO_TESTE_RELE || topicoComandos != topico || tamanho > 30 || tamanho < 10)
+        return;
+
+    String comando;
+    for (unsigned int i = 0; i < tamanho; i++)
+        comando += (char)payload[i];
+
+    if (!comando.startsWith("DESLIGAR:")) return;
+    String id = comando.substring(9);
+    if (id.length() == 0 || id.length() > 18 || id[0] == '0') return;
+    for (unsigned int i = 0; i < id.length(); i++)
+        if (id[i] < '0' || id[i] > '9') return;
+
+    // Desenergiza a saída; repetir o comando não religa a carga.
+    digitalWrite(PINO_RELE, LOW);
+    Serial.println("[RELE] Comando de desligamento executado.");
+
+    // Confirma apenas a execução na GPIO, não a abertura física dos contatos.
+    String resposta = "{\"id_comando\":" + id +
+        ",\"acao\":\"DESLIGAR\",\"status\":\"EXECUTADO\",\"gpio\":5,\"nivel\":0}";
+    if (!mqttClient.publish(topicoConfirmacoes.c_str(), resposta.c_str(), false))
+        Serial.println("[RELE] Falha ao publicar confirmacao.");
+}
+
+// Acionamento local exclusivo para preparar o teste de bancada.
+// Não existe comando MQTT de religamento.
+void testarReleSerial()
+{
+    if (!MODO_TESTE_RELE || !Serial.available()) return;
+    char tecla = Serial.read();
+    if (tecla == '1')
+    {
+        digitalWrite(PINO_RELE, HIGH);
+        Serial.println("[RELE] Saida HIGH - teste local.");
+    }
+    else if (tecla == '0')
+    {
+        digitalWrite(PINO_RELE, LOW);
+        Serial.println("[RELE] Saida LOW - teste local.");
+    }
+}
+
 void conectarMQTT()
 {
     // Não tenta conectar ao broker sem Wi-Fi.
@@ -684,6 +737,21 @@ void conectarMQTT()
         Serial.println(
             "[MQTT] Conectado com sucesso!"
         );
+
+        // Inscreve novamente no tópico exclusivo após cada reconexão.
+        if (MODO_TESTE_RELE)
+        {
+            if (!mqttClient.subscribe(topicoComandos.c_str(), 1))
+            {
+                Serial.println("[RELE] Falha na inscricao MQTT.");
+                mqttClient.disconnect();
+                return;
+            }
+            Serial.print("[RELE] Topico de comandos: ");
+            Serial.println(topicoComandos);
+            Serial.print("[RELE] Topico de confirmacoes: ");
+            Serial.println(topicoConfirmacoes);
+        }
 
         // Após recuperar a conexão MQTT,
         // tenta enviar as medições armazenadas
@@ -1182,6 +1250,24 @@ void salvarMedicaoPendente(String registro)
         // JSON já utilizando os mesmos nomes do backend.
         String registro = "{";
 
+        // Identificação única do ESP32 pelo endereço MAC.
+        String mac = WiFi.macAddress();
+        String identificador = mac;
+
+        identificador.replace(":", "");
+        identificador.toUpperCase();
+
+        // Metadados utilizados pelo backend para identificar o dispositivo.
+        registro += "\"numero_serie\":\"ESP32-" + identificador + "\",";
+        registro += "\"mac_address\":\"" + mac + "\",";
+        registro += "\"versao_firmware\":\"1.0.0\",";
+        registro += "\"ssid\":\"" + WiFi.SSID() + "\",";
+        registro += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
+        registro += "\"broker\":\"" + String(mqttServidor) + "\",";
+        registro += "\"porta\":" + String(mqttPorta) + ",";
+        registro += "\"topico\":\"" + String(mqttTopicoMedicoes) + "\",";
+        registro += "\"client_id\":\"wattvision-esp32-" + identificador + "\",";
+
         // Identificação do PZEM responsável pela medição.
         registro += "\"id_pzem\":";
         registro += String(ID_PZEM);
@@ -1281,14 +1367,22 @@ void salvarMedicaoPendente(String registro)
 
 void setup()
 {
+
+    // Define o pino do relé como saída digital.
+    pinMode(PINO_RELE, OUTPUT);
+
+    // Inicializa o equipamento desligado por segurança.
+    digitalWrite(PINO_RELE, LOW);
     // --------------------------------------------
     // SERIAL
     // --------------------------------------------
+    // Inicializa a comunicação com o monitor serial.
+    Serial.begin(115200);
 
-    Serial.begin(
-        115200
-    );
+    // Inicializa explicitamente a UART2 do PZEM-004T.
+    Serial2.begin(9600, SERIAL_8N1, PZEM_RX, PZEM_TX);
 
+    // Aguarda a estabilização da comunicação.
     delay(1500);
 
     Serial.println();
@@ -1350,6 +1444,16 @@ void setup()
         mqttServidor,
         mqttPorta
     );
+    // Aumenta o buffer para comportar o JSON com os metadados.
+    mqttClient.setBufferSize(1024);
+
+    // Identifica o dispositivo pelo MAC, sem separadores.
+    String identificador = WiFi.macAddress();
+    identificador.replace(":", "");
+    identificador.toUpperCase();
+    topicoComandos = "wattvision/dispositivos/ESP32-" + identificador + "/comandos";
+    topicoConfirmacoes = "wattvision/dispositivos/ESP32-" + identificador + "/confirmacoes";
+    mqttClient.setCallback(receberComandoMQTT);
 
     // Realiza a primeira tentativa de conexão.
     conectarMQTT();
@@ -1491,6 +1595,9 @@ void setup()
 
 void loop()
 {
+    // Permite preparar a carga de teste pelo monitor serial.
+    testarReleSerial();
+
     // --------------------------------------------
     // RECONEXÃO WIFI
     // --------------------------------------------
