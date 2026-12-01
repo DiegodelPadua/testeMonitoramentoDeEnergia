@@ -9,8 +9,8 @@
 // CONFIGURAÇÕES DE WI-FI
 // ==================================================
 
-const char* ssid = "Diego jogador";
-const char* password = "Rosalina10**";
+const char *ssid = "Diego jogador";
+const char *password = "Rosalina10**";
 
 // ==================================================
 // CONFIGURAÇÃO DO PZEM
@@ -36,12 +36,10 @@ String topicoConfirmacoes;
 // corresponde ao registro ID 1 da tbl_pzem.
 const int ID_PZEM = 1;
 
-
 PZEM004Tv30 pzem(
     Serial2,
     PZEM_RX,
-    PZEM_TX
-);
+    PZEM_TX);
 
 // ==================================================
 // SERVIDOR WEB
@@ -54,11 +52,11 @@ WebServer server(80);
 // ==========================================
 
 // Endereço e porta do broker HiveMQ.
-const char* mqttServidor = "broker.hivemq.com";
+const char *mqttServidor = "broker.hivemq.com";
 const int mqttPorta = 1883;
 
 // Tópico utilizado para publicar as medições do Watt Vision.
-const char* mqttTopicoMedicoes = "wattvision/medicoes";
+const char *mqttTopicoMedicoes = "wattvision/medicoes";
 
 // Cliente de rede utilizado pelo MQTT.
 WiFiClient wifiClient;
@@ -75,17 +73,15 @@ const unsigned long intervaloReconexaoMQTT = 5000;
 // WATT VISION - ARMAZENAMENTO LOCAL DAS MEDIÇÕES
 // ==========================================================
 
-
 // Arquivo utilizado como fila de medições pendentes.
-const char* arquivoMedicoes = "/medicoes_pendentes.txt";
-
+const char *arquivoMedicoes = "/medicoes_pendentes.txt";
 
 // ==========================================================
 // WATT VISION - CONFIGURAÇÃO DE DATA E HORA
 // ==========================================================
 
 // Servidor NTP utilizado para sincronizar o relógio.
-const char* servidorNTP = "pool.ntp.org";
+const char *servidorNTP = "pool.ntp.org";
 
 // Brasil / horário de Brasília (UTC-3).
 // Neste primeiro teste estamos utilizando offset fixo.
@@ -105,13 +101,11 @@ const unsigned long intervaloMedicao = 30000;
 unsigned long ultimaMedicao = 0;
 
 // Arquivo que armazenará medições que não puderam ser enviadas.
-const char* arquivoPendentes = "/medicoes_pendentes.txt";
-
+const char *arquivoPendentes = "/medicoes_pendentes.txt";
 
 // Número máximo de medições que podem permanecer
 // armazenadas na fila do LittleFS.
 const int limiteMedicoesPendentes = 100;
-
 
 // ==================================================
 // CONTROLE DE TEMPO
@@ -228,16 +222,13 @@ void mostrarDiagnostico()
         Serial.println(" (TX ESP32)");
 
         Serial.println(
-            "3 - GND comum"
-        );
+            "3 - GND comum");
 
         Serial.println(
-            "4 - Alimentacao da interface"
-        );
+            "4 - Alimentacao da interface");
 
         Serial.println(
-            "5 - PZEM ligado corretamente a rede AC"
-        );
+            "5 - PZEM ligado corretamente a rede AC");
     }
     else
     {
@@ -266,8 +257,7 @@ void mostrarDiagnostico()
         Serial.print("FP: ");
         Serial.println(
             fatorPotencia,
-            2
-        );
+            2);
     }
 
     Serial.println();
@@ -281,20 +271,17 @@ void mostrarDiagnostico()
 void enviarPagina()
 {
     Serial.println(
-        "[HTTP] GET /"
-    );
+        "[HTTP] GET /");
 
     if (!LittleFS.exists("/index.html"))
     {
         Serial.println(
-            "[ERRO] index.html nao encontrado"
-        );
+            "[ERRO] index.html nao encontrado");
 
         server.send(
             404,
             "text/plain",
-            "index.html nao encontrado"
-        );
+            "index.html nao encontrado");
 
         return;
     }
@@ -302,13 +289,11 @@ void enviarPagina()
     File arquivo =
         LittleFS.open(
             "/index.html",
-            "r"
-        );
+            "r");
 
     server.streamFile(
         arquivo,
-        "text/html"
-    );
+        "text/html");
 
     arquivo.close();
 }
@@ -320,16 +305,14 @@ void enviarPagina()
 void enviarCSS()
 {
     Serial.println(
-        "[HTTP] GET /style.css"
-    );
+        "[HTTP] GET /style.css");
 
     if (!LittleFS.exists("/style.css"))
     {
         server.send(
             404,
             "text/plain",
-            "style.css nao encontrado"
-        );
+            "style.css nao encontrado");
 
         return;
     }
@@ -337,13 +320,11 @@ void enviarCSS()
     File arquivo =
         LittleFS.open(
             "/style.css",
-            "r"
-        );
+            "r");
 
     server.streamFile(
         arquivo,
-        "text/css"
-    );
+        "text/css");
 
     arquivo.close();
 }
@@ -355,16 +336,14 @@ void enviarCSS()
 void enviarJavaScript()
 {
     Serial.println(
-        "[HTTP] GET /script.js"
-    );
+        "[HTTP] GET /script.js");
 
     if (!LittleFS.exists("/script.js"))
     {
         server.send(
             404,
             "text/plain",
-            "script.js nao encontrado"
-        );
+            "script.js nao encontrado");
 
         return;
     }
@@ -372,13 +351,11 @@ void enviarJavaScript()
     File arquivo =
         LittleFS.open(
             "/script.js",
-            "r"
-        );
+            "r");
 
     server.streamFile(
         arquivo,
-        "application/javascript"
-    );
+        "application/javascript");
 
     arquivo.close();
 }
@@ -391,8 +368,7 @@ void enviarDados()
 {
     Serial.println();
     Serial.println(
-        "[HTTP] GET /dados"
-    );
+        "[HTTP] GET /dados");
 
     lerPZEM();
 
@@ -406,12 +382,10 @@ void enviarDados()
         isnan(potencia) ||
         isnan(energia) ||
         isnan(frequencia) ||
-        isnan(fatorPotencia)
-    )
+        isnan(fatorPotencia))
     {
         Serial.println(
-            "[HTTP] ERRO 503 - PZEM sem resposta"
-        );
+            "[HTTP] ERRO 503 - PZEM sem resposta");
 
         String erro = "{";
 
@@ -423,8 +397,7 @@ void enviarDados()
         server.send(
             503,
             "application/json",
-            erro
-        );
+            erro);
 
         return;
     }
@@ -465,8 +438,7 @@ void enviarDados()
     json += "\"fp\":";
     json += String(
         fatorPotencia,
-        2
-    );
+        2);
 
     json += "}";
 
@@ -475,12 +447,10 @@ void enviarDados()
     // --------------------------------------------
 
     Serial.println(
-        "[HTTP] Resposta 200"
-    );
+        "[HTTP] Resposta 200");
 
     Serial.println(
-        "[HTTP] JSON:"
-    );
+        "[HTTP] JSON:");
 
     Serial.println(json);
 
@@ -491,8 +461,7 @@ void enviarDados()
     server.send(
         200,
         "application/json",
-        json
-    );
+        json);
 }
 
 // ==================================================
@@ -502,8 +471,7 @@ void enviarDados()
 void enviarStatus()
 {
     Serial.println(
-        "[HTTP] GET /status"
-    );
+        "[HTTP] GET /status");
 
     String json = "{";
 
@@ -526,8 +494,7 @@ void enviarStatus()
 
     json += "\"rssi\":";
     json += String(
-        WiFi.RSSI()
-    );
+        WiFi.RSSI());
 
     json += ",";
 
@@ -547,8 +514,7 @@ void enviarStatus()
     server.send(
         200,
         "application/json",
-        json
-    );
+        json);
 }
 
 // ==================================================
@@ -558,18 +524,15 @@ void enviarStatus()
 void rotaNaoEncontrada()
 {
     Serial.print(
-        "[HTTP] 404: "
-    );
+        "[HTTP] 404: ");
 
     Serial.println(
-        server.uri()
-    );
+        server.uri());
 
     server.send(
         404,
         "text/plain",
-        "Rota nao encontrada"
-    );
+        "Rota nao encontrada");
 }
 
 // ==================================================
@@ -580,38 +543,31 @@ void conectarWiFi()
 {
     Serial.println();
     Serial.println(
-        "========================================"
-    );
+        "========================================");
 
     Serial.println(
-        "         CONECTANDO AO WI-FI"
-    );
+        "         CONECTANDO AO WI-FI");
 
     Serial.println(
-        "========================================"
-    );
+        "========================================");
 
     Serial.print(
-        "Rede: "
-    );
+        "Rede: ");
 
     Serial.println(ssid);
 
     WiFi.mode(
-        WIFI_STA
-    );
+        WIFI_STA);
 
     WiFi.begin(
         ssid,
-        password
-    );
+        password);
 
     int tentativas = 0;
 
     while (
         WiFi.status() != WL_CONNECTED &&
-        tentativas < 20
-    )
+        tentativas < 20)
     {
         delay(500);
 
@@ -625,34 +581,27 @@ void conectarWiFi()
     if (WiFi.status() == WL_CONNECTED)
     {
         Serial.println(
-            "Wi-Fi CONECTADO!"
-        );
+            "Wi-Fi CONECTADO!");
 
         Serial.print(
-            "IP do ESP32: "
-        );
+            "IP do ESP32: ");
 
         Serial.println(
-            WiFi.localIP()
-        );
+            WiFi.localIP());
 
         Serial.print(
-            "RSSI: "
-        );
+            "RSSI: ");
 
         Serial.print(
-            WiFi.RSSI()
-        );
+            WiFi.RSSI());
 
         Serial.println(
-            " dBm"
-        );
+            " dBm");
     }
     else
     {
         Serial.println(
-            "ERRO: Wi-Fi nao conectado"
-        );
+            "ERRO: Wi-Fi nao conectado");
     }
 }
 
@@ -661,48 +610,115 @@ void conectarWiFi()
 // ==========================================
 
 // Recebe somente desligamento remoto. Formato: DESLIGAR:<id numerico>.
-void receberComandoMQTT(char* topico, byte* payload, unsigned int tamanho)
+// ==========================================
+// CONTROLE DE RELIGAMENTO LOCAL - BANCADA
+// ==========================================
+
+
+
+// Publica a confirmação lógica do comando.
+bool confirmarComando(String id, String acao, int nivel)
 {
-    if (!MODO_TESTE_RELE || topicoComandos != topico || tamanho > 30 || tamanho < 10)
-        return;
-
-    String comando;
-    for (unsigned int i = 0; i < tamanho; i++)
-        comando += (char)payload[i];
-
-    if (!comando.startsWith("DESLIGAR:")) return;
-    String id = comando.substring(9);
-    if (id.length() == 0 || id.length() > 18 || id[0] == '0') return;
-    for (unsigned int i = 0; i < id.length(); i++)
-        if (id[i] < '0' || id[i] > '9') return;
-
-    // Desenergiza a saída; repetir o comando não religa a carga.
-    digitalWrite(PINO_RELE, LOW);
-    Serial.println("[RELE] Comando de desligamento executado.");
-
-    // Confirma apenas a execução na GPIO, não a abertura física dos contatos.
     String resposta = "{\"id_comando\":" + id +
-        ",\"acao\":\"DESLIGAR\",\"status\":\"EXECUTADO\",\"gpio\":5,\"nivel\":0}";
-    if (!mqttClient.publish(topicoConfirmacoes.c_str(), resposta.c_str(), false))
-        Serial.println("[RELE] Falha ao publicar confirmacao.");
+                      ",\"acao\":\"" + acao +
+                      "\",\"status\":\"EXECUTADO\"" +
+                      ",\"gpio\":5,\"nivel\":" +
+                      String(nivel) + "}";
+
+    return mqttClient.publish(
+        topicoConfirmacoes.c_str(),
+        resposta.c_str(),
+        false);
 }
 
-// Acionamento local exclusivo para preparar o teste de bancada.
-// Não existe comando MQTT de religamento.
+// Recebe comandos de desligamento e religamento.
+// Exclusivo para demonstração com LED de baixa tensão.
+// Recebe os comandos enviados pelo dashboard Watt Vision.
+// Módulo de relé Active LOW com utilização do contato NF.
+void receberComandoMQTT(
+    char *topico,
+    byte *payload,
+    unsigned int tamanho)
+{
+    // Verifica se o controle de demonstração está habilitado
+    // e se a mensagem pertence ao tópico deste dispositivo.
+    if (!MODO_TESTE_RELE ||
+        topicoComandos != topico ||
+        tamanho > 40)
+    {
+        return;
+    }
+
+    // Converte a mensagem MQTT em uma String.
+    String comando;
+
+    for (unsigned int i = 0; i < tamanho; i++)
+    {
+        comando += (char)payload[i];
+    }
+
+    // Localiza o separador entre a ação e o ID do comando.
+    int separador = comando.indexOf(':');
+
+    if (separador < 0)
+    {
+        return;
+    }
+
+    // Separa a ação e o identificador do comando.
+    String acao = comando.substring(0, separador);
+    String id = comando.substring(separador + 1);
+
+    // Valida o identificador recebido.
+    if (id.length() == 0 ||
+        id.length() > 10 ||
+        id[0] == '0')
+    {
+        return;
+    }
+
+    // Garante que o identificador contém apenas números.
+    for (unsigned int i = 0; i < id.length(); i++)
+    {
+        if (id[i] < '0' || id[i] > '9')
+        {
+            return;
+        }
+    }
+
+    // ==========================================
+    // DESLIGAMENTO DA CARGA DE DEMONSTRAÇÃO
+    // ==========================================
+    if (acao == "DESLIGAR")
+    {
+        // LOW energiza a bobina e abre o contato NF.
+        digitalWrite(PINO_RELE, LOW);
+
+        // Envia a confirmação lógica ao backend.
+        confirmarComando(id, "DESLIGAR", 0);
+
+        Serial.println("[RELE] Carga desligada.");
+    }
+
+    // ==========================================
+    // RELIGAMENTO DA CARGA DE DEMONSTRAÇÃO
+    // ==========================================
+    else if (acao == "LIGAR")
+    {
+        // HIGH desenergiza a bobina e fecha o contato NF.
+        digitalWrite(PINO_RELE, HIGH);
+
+        // Envia a confirmação lógica ao backend.
+        confirmarComando(id, "LIGAR", 1);
+
+        Serial.println("[RELE] Carga ligada.");
+    }
+}
+
+// Desabilita o acionamento pelo monitor serial.
 void testarReleSerial()
 {
-    if (!MODO_TESTE_RELE || !Serial.available()) return;
-    char tecla = Serial.read();
-    if (tecla == '1')
-    {
-        digitalWrite(PINO_RELE, HIGH);
-        Serial.println("[RELE] Saida HIGH - teste local.");
-    }
-    else if (tecla == '0')
-    {
-        digitalWrite(PINO_RELE, LOW);
-        Serial.println("[RELE] Saida LOW - teste local.");
-    }
+    // Controle realizado exclusivamente pelo dashboard.
 }
 
 void conectarMQTT()
@@ -735,8 +751,7 @@ void conectarMQTT()
     if (mqttClient.connect(clientId.c_str()))
     {
         Serial.println(
-            "[MQTT] Conectado com sucesso!"
-        );
+            "[MQTT] Conectado com sucesso!");
 
         // Inscreve novamente no tópico exclusivo após cada reconexão.
         if (MODO_TESTE_RELE)
@@ -783,8 +798,7 @@ void sincronizarRelogio()
     configTime(
         fusoHorario,
         horarioVerao,
-        servidorNTP
-    );
+        servidorNTP);
 
     struct tm dataHora;
 
@@ -803,8 +817,7 @@ void sincronizarRelogio()
         horario,
         sizeof(horario),
         "%Y-%m-%d %H:%M:%S",
-        &dataHora
-    );
+        &dataHora);
 
     Serial.print("[RELOGIO] Data/hora: ");
     Serial.println(horario);
@@ -830,8 +843,7 @@ String obterDataHora()
         horario,
         sizeof(horario),
         "%Y-%m-%d %H:%M:%S",
-        &dataHora
-    );
+        &dataHora);
 
     return String(horario);
 }
@@ -850,14 +862,12 @@ void controlarLimiteFila()
 
     File arquivo = LittleFS.open(
         arquivoPendentes,
-        FILE_READ
-    );
+        FILE_READ);
 
     if (!arquivo)
     {
         Serial.println(
-            "[FILA] ERRO ao abrir arquivo para verificar limite."
-        );
+            "[FILA] ERRO ao abrir arquivo para verificar limite.");
         return;
     }
 
@@ -888,12 +898,10 @@ void controlarLimiteFila()
     }
 
     Serial.println(
-        "[FILA] Limite de medicoes pendentes atingido."
-    );
+        "[FILA] Limite de medicoes pendentes atingido.");
 
     Serial.println(
-        "[FILA] Removendo registro mais antigo."
-    );
+        "[FILA] Removendo registro mais antigo.");
 
     // ------------------------------------------------------
     // CRIA ARQUIVO TEMPORÁRIO
@@ -901,19 +909,16 @@ void controlarLimiteFila()
 
     arquivo = LittleFS.open(
         arquivoPendentes,
-        FILE_READ
-    );
+        FILE_READ);
 
     File temporario = LittleFS.open(
         "/medicoes_temp.txt",
-        FILE_WRITE
-    );
+        FILE_WRITE);
 
     if (!arquivo || !temporario)
     {
         Serial.println(
-            "[FILA] ERRO ao reorganizar fila."
-        );
+            "[FILA] ERRO ao reorganizar fila.");
 
         if (arquivo)
         {
@@ -959,24 +964,21 @@ void controlarLimiteFila()
 
     LittleFS.remove(arquivoPendentes);
 
-        if (!LittleFS.rename(
+    if (!LittleFS.rename(
             "/medicoes_temp.txt",
-            arquivoPendentes
-        ))
-        {
-            Serial.println(
-                "[FILA] ERRO ao atualizar arquivo de pendencias."
-            );
-
-            return;
-        }
-
+            arquivoPendentes))
+    {
         Serial.println(
-            "[FILA] Registro mais antigo removido."
-        );
+            "[FILA] ERRO ao atualizar arquivo de pendencias.");
+
+        return;
     }
 
-    // ==========================================================
+    Serial.println(
+        "[FILA] Registro mais antigo removido.");
+}
+
+// ==========================================================
 // REENVIAR MEDIÇÕES PENDENTES
 // ==========================================================
 
@@ -996,14 +998,12 @@ void reenviarMedicoesPendentes()
 
     File arquivo = LittleFS.open(
         arquivoPendentes,
-        FILE_READ
-    );
+        FILE_READ);
 
     if (!arquivo)
     {
         Serial.println(
-            "[FILA] ERRO ao abrir medicoes pendentes."
-        );
+            "[FILA] ERRO ao abrir medicoes pendentes.");
         return;
     }
 
@@ -1011,14 +1011,12 @@ void reenviarMedicoesPendentes()
     // medições que não conseguirmos reenviar.
     File temporario = LittleFS.open(
         "/medicoes_reenvio.tmp",
-        FILE_WRITE
-    );
+        FILE_WRITE);
 
     if (!temporario)
     {
         Serial.println(
-            "[FILA] ERRO ao criar arquivo temporario."
-        );
+            "[FILA] ERRO ao criar arquivo temporario.");
 
         arquivo.close();
         return;
@@ -1026,8 +1024,7 @@ void reenviarMedicoesPendentes()
 
     Serial.println();
     Serial.println(
-        "[FILA] Verificando medicoes pendentes..."
-    );
+        "[FILA] Verificando medicoes pendentes...");
 
     int enviadas = 0;
     int mantidas = 0;
@@ -1069,8 +1066,7 @@ void reenviarMedicoesPendentes()
         if (!mqttClient.connected())
         {
             Serial.println(
-                "[FILA] MQTT desconectou durante o reenvio."
-            );
+                "[FILA] MQTT desconectou durante o reenvio.");
 
             temporario.println(registro);
             mantidas++;
@@ -1081,8 +1077,7 @@ void reenviarMedicoesPendentes()
         }
 
         Serial.print(
-            "[FILA] Reenviando: "
-        );
+            "[FILA] Reenviando: ");
 
         Serial.println(registro);
 
@@ -1092,16 +1087,14 @@ void reenviarMedicoesPendentes()
 
         bool publicado = mqttClient.publish(
             mqttTopicoMedicoes,
-            registro.c_str()
-        );
+            registro.c_str());
 
         if (publicado)
         {
             enviadas++;
 
             Serial.println(
-                "[FILA] Medicao reenviada com sucesso."
-            );
+                "[FILA] Medicao reenviada com sucesso.");
         }
         else
         {
@@ -1113,8 +1106,7 @@ void reenviarMedicoesPendentes()
             falhaEnvio = true;
 
             Serial.println(
-                "[FILA] Falha no reenvio."
-            );
+                "[FILA] Falha no reenvio.");
         }
 
         // Mantém a comunicação MQTT ativa.
@@ -1137,13 +1129,11 @@ void reenviarMedicoesPendentes()
     if (mantidas > 0)
     {
         if (!LittleFS.rename(
-            "/medicoes_reenvio.tmp",
-            arquivoPendentes
-        ))
+                "/medicoes_reenvio.tmp",
+                arquivoPendentes))
         {
             Serial.println(
-                "[FILA] ERRO ao atualizar pendencias."
-            );
+                "[FILA] ERRO ao atualizar pendencias.");
 
             return;
         }
@@ -1152,28 +1142,24 @@ void reenviarMedicoesPendentes()
     {
         // Tudo foi enviado.
         LittleFS.remove(
-            "/medicoes_reenvio.tmp"
-        );
+            "/medicoes_reenvio.tmp");
     }
 
     Serial.println();
     Serial.print(
-        "[FILA] Medicoes reenviadas: "
-    );
+        "[FILA] Medicoes reenviadas: ");
 
     Serial.println(enviadas);
 
     Serial.print(
-        "[FILA] Medicoes ainda pendentes: "
-    );
+        "[FILA] Medicoes ainda pendentes: ");
 
     Serial.println(mantidas);
 
     if (mantidas == 0)
     {
         Serial.println(
-            "[FILA] Fila de pendencias vazia."
-        );
+            "[FILA] Fila de pendencias vazia.");
     }
 }
 
@@ -1184,182 +1170,170 @@ void reenviarMedicoesPendentes()
 void salvarMedicaoPendente(String registro)
 {
 
-        // Antes de adicionar uma nova medição,
-        // verifica se a fila atingiu o limite.
-        controlarLimiteFila();
+    // Antes de adicionar uma nova medição,
+    // verifica se a fila atingiu o limite.
+    controlarLimiteFila();
 
-        File arquivo = LittleFS.open(
-            arquivoPendentes,
-            FILE_APPEND
-        );
+    File arquivo = LittleFS.open(
+        arquivoPendentes,
+        FILE_APPEND);
 
-        if (!arquivo)
-        {
-            Serial.println(
-                "[FILA] ERRO ao abrir arquivo de pendencias."
-            );
-            return;
-        }
-
-        arquivo.println(registro);
-        arquivo.close();
-
+    if (!arquivo)
+    {
         Serial.println(
-            "[FILA] Medicao armazenada no LittleFS."
-        );
+            "[FILA] ERRO ao abrir arquivo de pendencias.");
+        return;
     }
 
-    // ==========================================================
-    // REALIZAR MEDIÇÃO PROGRAMADA
-    // ==========================================================
+    arquivo.println(registro);
+    arquivo.close();
 
-    void realizarMedicaoProgramada()
+    Serial.println(
+        "[FILA] Medicao armazenada no LittleFS.");
+}
+
+// ==========================================================
+// REALIZAR MEDIÇÃO PROGRAMADA
+// ==========================================================
+
+void realizarMedicaoProgramada()
+{
+    Serial.println();
+    Serial.println("========================================");
+    Serial.println("        MEDICAO PROGRAMADA");
+    Serial.println("========================================");
+
+    // Atualiza os valores vindos do PZEM.
+    lerPZEM();
+
+    // Verifica se a leitura é válida.
+    if (
+        isnan(tensao) ||
+        isnan(corrente) ||
+        isnan(potencia) ||
+        isnan(energia) ||
+        isnan(frequencia) ||
+        isnan(fatorPotencia))
     {
-        Serial.println();
-        Serial.println("========================================");
-        Serial.println("        MEDICAO PROGRAMADA");
-        Serial.println("========================================");
+        Serial.println("[MEDICAO] PZEM sem resposta.");
+        return;
+    }
 
-        // Atualiza os valores vindos do PZEM.
-        lerPZEM();
+    String dataHora = obterDataHora();
 
-        // Verifica se a leitura é válida.
-        if (
-            isnan(tensao) ||
-            isnan(corrente) ||
-            isnan(potencia) ||
-            isnan(energia) ||
-            isnan(frequencia) ||
-            isnan(fatorPotencia)
-        )
-        {
-            Serial.println("[MEDICAO] PZEM sem resposta.");
-            return;
-        }
+    if (dataHora == "")
+    {
+        Serial.println(
+            "[MEDICAO] Data/hora indisponivel.");
+        return;
+    }
 
-        String dataHora = obterDataHora();
+    // JSON já utilizando os mesmos nomes do backend.
+    String registro = "{";
 
-        if (dataHora == "")
-        {
-            Serial.println(
-                "[MEDICAO] Data/hora indisponivel."
-            );
-            return;
-        }
+    // Identificação única do ESP32 pelo endereço MAC.
+    String mac = WiFi.macAddress();
+    String identificador = mac;
 
-        // JSON já utilizando os mesmos nomes do backend.
-        String registro = "{";
+    identificador.replace(":", "");
+    identificador.toUpperCase();
 
-        // Identificação única do ESP32 pelo endereço MAC.
-        String mac = WiFi.macAddress();
-        String identificador = mac;
+    // Metadados utilizados pelo backend para identificar o dispositivo.
+    registro += "\"numero_serie\":\"ESP32-" + identificador + "\",";
+    registro += "\"mac_address\":\"" + mac + "\",";
+    registro += "\"versao_firmware\":\"1.0.0\",";
+    registro += "\"ssid\":\"" + WiFi.SSID() + "\",";
+    registro += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
+    registro += "\"broker\":\"" + String(mqttServidor) + "\",";
+    registro += "\"porta\":" + String(mqttPorta) + ",";
+    registro += "\"topico\":\"" + String(mqttTopicoMedicoes) + "\",";
+    registro += "\"client_id\":\"wattvision-esp32-" + identificador + "\",";
 
-        identificador.replace(":", "");
-        identificador.toUpperCase();
+    // Identificação do PZEM responsável pela medição.
+    registro += "\"id_pzem\":";
+    registro += String(ID_PZEM);
+    registro += ",";
 
-        // Metadados utilizados pelo backend para identificar o dispositivo.
-        registro += "\"numero_serie\":\"ESP32-" + identificador + "\",";
-        registro += "\"mac_address\":\"" + mac + "\",";
-        registro += "\"versao_firmware\":\"1.0.0\",";
-        registro += "\"ssid\":\"" + WiFi.SSID() + "\",";
-        registro += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
-        registro += "\"broker\":\"" + String(mqttServidor) + "\",";
-        registro += "\"porta\":" + String(mqttPorta) + ",";
-        registro += "\"topico\":\"" + String(mqttTopicoMedicoes) + "\",";
-        registro += "\"client_id\":\"wattvision-esp32-" + identificador + "\",";
+    // Data e hora original da medição.
+    registro += "\"data_hora\":\"";
+    registro += dataHora;
+    registro += "\",";
 
-        // Identificação do PZEM responsável pela medição.
-        registro += "\"id_pzem\":";
-        registro += String(ID_PZEM);
-        registro += ",";
-        
-        // Data e hora original da medição.
-        registro += "\"data_hora\":\"";
-        registro += dataHora;
-        registro += "\",";
+    registro += "\"tensao\":";
+    registro += String(tensao, 2);
+    registro += ",";
 
-        registro += "\"tensao\":";
-        registro += String(tensao, 2);
-        registro += ",";
+    registro += "\"corrente\":";
+    registro += String(corrente, 3);
+    registro += ",";
 
-        registro += "\"corrente\":";
-        registro += String(corrente, 3);
-        registro += ",";
+    registro += "\"potencia_ativa\":";
+    registro += String(potencia, 2);
+    registro += ",";
 
-        registro += "\"potencia_ativa\":";
-        registro += String(potencia, 2);
-        registro += ",";
+    registro += "\"energia_acumulada\":";
+    registro += String(energia, 3);
+    registro += ",";
 
-        registro += "\"energia_acumulada\":";
-        registro += String(energia, 3);
-        registro += ",";
+    registro += "\"frequencia\":";
+    registro += String(frequencia, 2);
+    registro += ",";
 
-        registro += "\"frequencia\":";
-        registro += String(frequencia, 2);
-        registro += ",";
+    registro += "\"fator_potencia\":";
+    registro += String(fatorPotencia, 3);
 
-        registro += "\"fator_potencia\":";
-        registro += String(fatorPotencia, 3);
+    registro += "}";
 
-        registro += "}";
+    Serial.print("[MEDICAO] Data/hora: ");
+    Serial.println(dataHora);
 
-        Serial.print("[MEDICAO] Data/hora: ");
-        Serial.println(dataHora);
+    Serial.print("[MEDICAO] JSON: ");
+    Serial.println(registro);
 
-        Serial.print("[MEDICAO] JSON: ");
-        Serial.println(registro);
-
-        // ======================================================
-        // DECISÃO ONLINE / OFFLINE
-        // ======================================================
+    // ======================================================
+    // DECISÃO ONLINE / OFFLINE
+    // ======================================================
 
     if (
-                WiFi.status() == WL_CONNECTED &&
-                mqttClient.connected()
-            )
-            {
-                Serial.println("[MEDICAO] MQTT disponivel.");
-                Serial.println("[MQTT] Publicando medicao...");
+        WiFi.status() == WL_CONNECTED &&
+        mqttClient.connected())
+    {
+        Serial.println("[MEDICAO] MQTT disponivel.");
+        Serial.println("[MQTT] Publicando medicao...");
 
-                // Envia o JSON para o broker MQTT.
-                bool publicado = mqttClient.publish(
-                    mqttTopicoMedicoes,
-                    registro.c_str()
-                );
+        // Envia o JSON para o broker MQTT.
+        bool publicado = mqttClient.publish(
+            mqttTopicoMedicoes,
+            registro.c_str());
 
-                if (publicado)
-                {
-                    Serial.println(
-                        "[MQTT] Medicao publicada com sucesso!"
-                    );
-                }
-                else
-                {
-                    Serial.println(
-                        "[MQTT] Falha ao publicar."
-                    );
+        if (publicado)
+        {
+            Serial.println(
+                "[MQTT] Medicao publicada com sucesso!");
+        }
+        else
+        {
+            Serial.println(
+                "[MQTT] Falha ao publicar.");
 
-                    Serial.println(
-                        "[FILA] Salvando medicao como pendente..."
-                    );
+            Serial.println(
+                "[FILA] Salvando medicao como pendente...");
 
-                    salvarMedicaoPendente(registro);
-                }
-            }
-            else
-            {
-                Serial.println(
-                    "[MEDICAO] MQTT indisponivel."
-                );
+            salvarMedicaoPendente(registro);
+        }
+    }
+    else
+    {
+        Serial.println(
+            "[MEDICAO] MQTT indisponivel.");
 
-                Serial.println(
-                    "[FILA] Salvando medicao como pendente..."
-                );
+        Serial.println(
+            "[FILA] Salvando medicao como pendente...");
 
-                salvarMedicaoPendente(registro);
-            }
+        salvarMedicaoPendente(registro);
+    }
 
-        Serial.println("========================================");
+    Serial.println("========================================");
 }
 // ==================================================
 // SETUP
@@ -1367,12 +1341,12 @@ void salvarMedicaoPendente(String registro)
 
 void setup()
 {
+    // Inicializa a bobina desenergizada.
+    // A carga de teste permanece ligada pelo contato NF.
+    digitalWrite(PINO_RELE, HIGH);
 
-    // Define o pino do relé como saída digital.
+    // Configura o GPIO como saída digital.
     pinMode(PINO_RELE, OUTPUT);
-
-    // Inicializa o equipamento desligado por segurança.
-    digitalWrite(PINO_RELE, LOW);
     // --------------------------------------------
     // SERIAL
     // --------------------------------------------
@@ -1387,20 +1361,16 @@ void setup()
 
     Serial.println();
     Serial.println(
-        "========================================"
-    );
+        "========================================");
 
     Serial.println(
-        " SISTEMA DE MONITORAMENTO DE ENERGIA"
-    );
+        " SISTEMA DE MONITORAMENTO DE ENERGIA");
 
     Serial.println(
-        " ESP32 + PZEM-004T V3.0"
-    );
+        " ESP32 + PZEM-004T V3.0");
 
     Serial.println(
-        "========================================"
-    );
+        "========================================");
 
     // --------------------------------------------
     // LITTLEFS
@@ -1408,29 +1378,24 @@ void setup()
 
     Serial.println();
     Serial.println(
-        "[ LITTLEFS ]"
-    );
+        "[ LITTLEFS ]");
 
     if (LittleFS.begin(true))
     {
         Serial.println(
-            "LittleFS iniciado com sucesso"
-        );
+            "LittleFS iniciado com sucesso");
     }
     else
     {
         Serial.println(
-            "ERRO ao iniciar LittleFS"
-        );
+            "ERRO ao iniciar LittleFS");
     }
-   
-        
+
     // --------------------------------------------
     // WIFI
     // --------------------------------------------
 
     conectarWiFi();
-
 
     // Sincroniza o relógio do ESP32 pela internet.
     sincronizarRelogio();
@@ -1442,8 +1407,7 @@ void setup()
     // Configura o endereço do broker.
     mqttClient.setServer(
         mqttServidor,
-        mqttPorta
-    );
+        mqttPorta);
     // Aumenta o buffer para comportar o JSON com os metadados.
     mqttClient.setBufferSize(1024);
 
@@ -1467,38 +1431,31 @@ void setup()
 
     Serial.println();
     Serial.println(
-        "[ TESTE INICIAL DO PZEM ]"
-    );
+        "[ TESTE INICIAL DO PZEM ]");
 
     lerPZEM();
 
     if (pzemValido())
     {
         Serial.println(
-            "PZEM RESPONDEU!"
-        );
+            "PZEM RESPONDEU!");
 
         Serial.print(
-            "Tensao inicial: "
-        );
+            "Tensao inicial: ");
 
         Serial.print(
-            tensao
-        );
+            tensao);
 
         Serial.println(
-            " V"
-        );
+            " V");
     }
     else
     {
         Serial.println(
-            "PZEM NAO RESPONDEU"
-        );
+            "PZEM NAO RESPONDEU");
 
         Serial.println(
-            "Leitura retornou NaN"
-        );
+            "Leitura retornou NaN");
     }
 
     // --------------------------------------------
@@ -1508,36 +1465,30 @@ void setup()
     server.on(
         "/",
         HTTP_GET,
-        enviarPagina
-    );
+        enviarPagina);
 
     server.on(
         "/style.css",
         HTTP_GET,
-        enviarCSS
-    );
+        enviarCSS);
 
     server.on(
         "/script.js",
         HTTP_GET,
-        enviarJavaScript
-    );
+        enviarJavaScript);
 
     server.on(
         "/dados",
         HTTP_GET,
-        enviarDados
-    );
+        enviarDados);
 
     server.on(
         "/status",
         HTTP_GET,
-        enviarStatus
-    );
+        enviarStatus);
 
     server.onNotFound(
-        rotaNaoEncontrada
-    );
+        rotaNaoEncontrada);
 
     // --------------------------------------------
     // INICIA SERVIDOR
@@ -1545,47 +1496,37 @@ void setup()
 
     if (
         WiFi.status() ==
-        WL_CONNECTED
-    )
+        WL_CONNECTED)
     {
         server.begin();
 
         Serial.println();
         Serial.println(
-            "Servidor HTTP iniciado!"
-        );
+            "Servidor HTTP iniciado!");
 
         Serial.print(
-            "Dashboard: http://"
-        );
+            "Dashboard: http://");
 
         Serial.println(
-            WiFi.localIP()
-        );
+            WiFi.localIP());
 
         Serial.print(
-            "Dados: http://"
-        );
+            "Dados: http://");
 
         Serial.print(
-            WiFi.localIP()
-        );
+            WiFi.localIP());
 
         Serial.println(
-            "/dados"
-        );
+            "/dados");
 
         Serial.print(
-            "Status: http://"
-        );
+            "Status: http://");
 
         Serial.print(
-            WiFi.localIP()
-        );
+            WiFi.localIP());
 
         Serial.println(
-            "/status"
-        );
+            "/status");
     }
 }
 
@@ -1604,16 +1545,13 @@ void loop()
 
     if (
         WiFi.status() !=
-        WL_CONNECTED
-    )
+        WL_CONNECTED)
     {
         Serial.println(
-            "[WIFI] Conexao perdida"
-        );
+            "[WIFI] Conexao perdida");
 
         Serial.println(
-            "[WIFI] Tentando reconectar..."
-        );
+            "[WIFI] Tentando reconectar...");
 
         WiFi.reconnect();
 
@@ -1632,9 +1570,7 @@ void loop()
             unsigned long agoraMQTT = millis();
 
             if (
-                agoraMQTT - ultimaTentativaMQTT
-                >= intervaloReconexaoMQTT
-            )
+                agoraMQTT - ultimaTentativaMQTT >= intervaloReconexaoMQTT)
             {
                 ultimaTentativaMQTT = agoraMQTT;
 
@@ -1654,8 +1590,7 @@ void loop()
 
     if (
         WiFi.status() ==
-        WL_CONNECTED
-    )
+        WL_CONNECTED)
     {
         server.handleClient();
     }
@@ -1668,9 +1603,7 @@ void loop()
         millis();
 
     if (
-        agora - ultimoDiagnostico
-        >= intervaloDiagnostico
-    )
+        agora - ultimoDiagnostico >= intervaloDiagnostico)
     {
         ultimoDiagnostico =
             agora;
@@ -1680,7 +1613,6 @@ void loop()
         mostrarDiagnostico();
     }
 
-
     // ==========================================================
     // MEDIÇÃO PROGRAMADA
     // ==========================================================
@@ -1688,9 +1620,7 @@ void loop()
     unsigned long agoraMedicao = millis();
 
     if (
-        agoraMedicao - ultimaMedicao
-        >= intervaloMedicao
-    )
+        agoraMedicao - ultimaMedicao >= intervaloMedicao)
     {
         ultimaMedicao = agoraMedicao;
 
